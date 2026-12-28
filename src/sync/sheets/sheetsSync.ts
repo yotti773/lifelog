@@ -20,6 +20,7 @@ import type {
   SyncPushResult,
 } from "../types";
 import { DIARY_MOOD_LABELS, MEAL_TYPE_LABELS } from "./labels";
+import { sheetsFetch } from "./sheetsRequest";
 
 /**
  * スプレッドシートへの書き出し(Issue #3・#30。**Issue #215 で `worker/` からクライアント側へ移設**)。
@@ -400,7 +401,7 @@ async function readIdRows(
   allowMissing: boolean,
 ): Promise<Map<string, number[]> | null> {
   const range = encodeURIComponent(`${config.name}!${config.idColumnLetter}:${config.idColumnLetter}`);
-  const res = await fetch(`${SHEETS_API_BASE}/${spreadsheetId}/values/${range}`, {
+  const res = await sheetsFetch(`${SHEETS_API_BASE}/${spreadsheetId}/values/${range}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (res.status === 400 && allowMissing) {
@@ -428,7 +429,7 @@ async function batchUpdateRows(
   updates: { rowNumber: number; cells: (string | number)[] }[],
 ): Promise<void> {
   if (updates.length === 0) return;
-  const res = await fetch(`${SHEETS_API_BASE}/${spreadsheetId}/values:batchUpdate`, {
+  const res = await sheetsFetch(`${SHEETS_API_BASE}/${spreadsheetId}/values:batchUpdate`, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
     body: JSON.stringify({
@@ -448,7 +449,7 @@ async function appendRows(
 ): Promise<void> {
   if (rows.length === 0) return;
   const range = encodeURIComponent(`${config.name}!A:Z`);
-  const res = await fetch(
+  const res = await sheetsFetch(
     `${SHEETS_API_BASE}/${spreadsheetId}/values/${range}:append?valueInputOption=USER_ENTERED`,
     {
       method: "POST",
@@ -461,7 +462,7 @@ async function appendRows(
 
 /** タブ名から数値のsheetId(行削除のbatchUpdateで必要)を解決する */
 async function resolveSheetId(accessToken: string, spreadsheetId: string, sheetName: string): Promise<number> {
-  const res = await fetch(`${SHEETS_API_BASE}/${spreadsheetId}?fields=sheets.properties(sheetId,title)`, {
+  const res = await sheetsFetch(`${SHEETS_API_BASE}/${spreadsheetId}?fields=sheets.properties(sheetId,title)`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   await ensureSheetsOk(res);
@@ -483,13 +484,13 @@ async function createSheetWithHeader(
   sheetName: string,
   header: string[],
 ): Promise<void> {
-  const addRes = await fetch(`${SHEETS_API_BASE}/${spreadsheetId}:batchUpdate`, {
+  const addRes = await sheetsFetch(`${SHEETS_API_BASE}/${spreadsheetId}:batchUpdate`, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
     body: JSON.stringify({ requests: [{ addSheet: { properties: { title: sheetName } } }] }),
   });
   await ensureSheetsOk(addRes);
-  const headerRes = await fetch(
+  const headerRes = await sheetsFetch(
     `${SHEETS_API_BASE}/${spreadsheetId}/values/${encodeURIComponent(`${sheetName}!A1`)}?valueInputOption=RAW`,
     {
       method: "PUT",
@@ -508,7 +509,7 @@ async function deleteRows(
   rowNumbersDesc: number[],
 ): Promise<void> {
   if (rowNumbersDesc.length === 0) return;
-  const res = await fetch(`${SHEETS_API_BASE}/${spreadsheetId}:batchUpdate`, {
+  const res = await sheetsFetch(`${SHEETS_API_BASE}/${spreadsheetId}:batchUpdate`, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
     body: JSON.stringify({
@@ -815,7 +816,8 @@ export async function pushToSheets(
       .map(([, result]) => result)
       .filter((r): r is PromiseRejectedResult => r.status === "rejected")
       .map((r) => (r.reason instanceof Error ? r.reason.message : String(r.reason)));
-    throw new Error(messages.join(" / "));
+    // 接続不能時は全タブが同じ理由で失敗するため、重複した文言はまとめる
+    throw new Error([...new Set(messages)].join(" / "));
   }
 
   return {

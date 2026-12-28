@@ -30,6 +30,7 @@ import {
   WORKOUT_CONFIG,
   WORKOUT_HEADER,
 } from "./sheetsSync";
+import { sheetsFetch } from "./sheetsRequest";
 
 /**
  * 同期先スプレッドシートをユーザー自身のDriveに新規作成する(Issue #216)。
@@ -84,7 +85,7 @@ export const SPREADSHEET_TITLE = "からだログ 記録";
  * **見出しはRAWで書く** — USER_ENTEREDだと「カロリー(kcal)」等が数式・日付として誤解釈されうる。
  */
 export async function createSpreadsheet(accessToken: string): Promise<CreatedSpreadsheet> {
-  const createRes = await fetch(SHEETS_API_BASE, {
+  const createRes = await sheetsFetch(SHEETS_API_BASE, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
     body: JSON.stringify({
@@ -96,7 +97,7 @@ export async function createSpreadsheet(accessToken: string): Promise<CreatedSpr
   const created = (await createRes.json()) as { spreadsheetId?: string; spreadsheetUrl?: string };
   if (!created.spreadsheetId) throw new Error("スプレッドシートの作成に失敗しました");
 
-  const headerRes = await fetch(`${SHEETS_API_BASE}/${created.spreadsheetId}/values:batchUpdate`, {
+  const headerRes = await sheetsFetch(`${SHEETS_API_BASE}/${created.spreadsheetId}/values:batchUpdate`, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
     body: JSON.stringify({

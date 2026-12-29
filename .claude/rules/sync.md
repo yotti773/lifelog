@@ -40,6 +40,7 @@ paths:
 ## Google Sheets API(#215)
 
 - **ブラウザから直接叩く。** `googleSheetsTransport` が `src/sync/sheets/` の `pushToSheets`/`pullFromSheets`/`pullActivityFromSheets` を呼ぶ。Workerを経由させない(記録が開発者のインフラを通らないことがプライバシーポリシーの前提。`.claude/rules/api-and-auth.md`)。
+- **`fetch` を直接呼ばず `sheetsFetch`(`src/sync/sheets/sheetsRequest.ts`)を通す。** 応答が返らないと自動同期の実行中フラグが下りず、以後の自動同期も止まるため(#272)。
 - **access token(#214)と `Settings.spreadsheetId`(#216)のどちらかが無ければ、通信する前にエラーにする。** 未同期フラグは残るので後から同期できる。
 
 ## 同期先シート(#216)

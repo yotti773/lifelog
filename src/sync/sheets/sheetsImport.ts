@@ -19,6 +19,7 @@ import type {
   SyncPullResult,
 } from "../types";
 import { DIARY_MOOD_LABELS, MEAL_TYPE_LABELS } from "./labels";
+import { sheetsFetch } from "./sheetsRequest";
 import {
   ADVICE_CONFIG,
   BLOOD_PRESSURE_CONFIG,
@@ -955,7 +956,7 @@ async function readRows(
   allowMissingTab: boolean,
 ): Promise<CellValue[][]> {
   const range = encodeURIComponent(`${sheetName}!A:${endColumnLetter}`);
-  const res = await fetch(`${SHEETS_API_BASE}/${spreadsheetId}/values/${range}`, {
+  const res = await sheetsFetch(`${SHEETS_API_BASE}/${spreadsheetId}/values/${range}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (res.status === 400 && allowMissingTab) {
@@ -1010,7 +1011,7 @@ async function writeBackIds(
   backfills: IdBackfill[],
 ): Promise<void> {
   if (backfills.length === 0) return;
-  const res = await fetch(`${SHEETS_API_BASE}/${spreadsheetId}/values:batchUpdate`, {
+  const res = await sheetsFetch(`${SHEETS_API_BASE}/${spreadsheetId}/values:batchUpdate`, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
     body: JSON.stringify({
